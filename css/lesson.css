@@ -395,3 +395,21 @@ body.pen-on .pen-canvas{pointer-events:auto;cursor:crosshair;}
 .pen-bar .pt.off{background:#111;color:#fff;font-weight:700;}
 body.pen-on .run-bar .btn{opacity:.4;}
 .pen-bar{margin-bottom:10px;}
+
+/* ── 판서 효과 (다음으로 한 번 눌렀을 때만) */
+.ln.fx-line{animation:fxUp .45s cubic-bezier(.2,.7,.3,1) both;}
+.ln.fx-cell{animation:fxCell .4s cubic-bezier(.2,.7,.3,1) both;}
+@keyframes fxUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:none;}}
+@keyframes fxCell{from{opacity:0;transform:translateX(-22px);}to{opacity:1;transform:none;}}
+/* 핵심어: 톡 튀어나오기 + 형광펜 긋기 */
+.bl.fxk{display:inline-block;background:linear-gradient(transparent 58%,var(--mark) 58%) no-repeat left/0 100%;
+  animation:fxPop .45s cubic-bezier(.3,1.6,.5,1) both,fxSweep .55s .2s ease-out forwards;}
+.ln.fx-line .bl.fxk,.ln.fx-cell .bl.fxk{animation-delay:.3s,.5s;}
+@keyframes fxPop{0%{transform:scale(.6);opacity:0;}60%{transform:scale(1.25);opacity:1;}100%{transform:scale(1);}}
+@keyframes fxSweep{to{background-size:100% 100%;}}
+/* 다음 화면: 오른쪽에서 밀려 들어오기 */
+/* 효과 중 잠깐 넘치는 부분은 잘라서 스크롤 막대가 깜빡이지 않게 */
+.stage > .board{overflow:clip;overflow-clip-margin:6px;}
+.board.fx-turn > *{animation:fxTurn .45s cubic-bezier(.2,.7,.3,1) both;}
+@keyframes fxTurn{from{opacity:0;transform:translateX(70px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:reduce){.ln.fx-line,.ln.fx-cell,.bl.fxk,.board.fx-turn > *{animation:none;}.bl.fxk{background-size:100% 100%;}}

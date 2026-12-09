@@ -69,7 +69,7 @@ export function parse(lesson) {
     if (it.t.charAt(0) === '#' || /^학습\s*\d+\s*[.:]/.test(it.t)) {
       it.sub = 'big';
       it.t = it.t.replace(/^#+\s*/, '');
-      m = /^(학습\s*\d+)\s*[.:]?\s*(.*)$/.exec(it.t);
+      m = /^(학습\s*\d+|더\s*알아보기)\s*[.:]?\s*(.*)$/.exec(it.t);
       if (m) { it.label = m[1].replace(/\s+/g, ' ').replace(/(학습)(\d)/, '$1 $2'); it.t = m[2]; }
     } else if (it.t.charAt(0) === '※' || (it.t.charAt(0) === '*' && (it.t.match(/\*/g) || []).length % 2 === 1)) {
       it.sub = 'note';
@@ -184,12 +184,13 @@ export function convertPos(lesson, n, fromBlank, toBlank) {
 
 // *글자* → 핵심어. hid(j)가 참이면 빈칸으로 가림
 //   bk: 빈칸을 쓰는 화면(빈칸 켬·복습). 채워지기 전후의 폭이 같아 글자가 움직이지 않음
-export function rich(t, hid, bk) {
+//   fxk: 방금 나타난 핵심어에 효과(톡 튀어나오기 + 형광펜)
+export function rich(t, hid, bk, fxk) {
   let j = 0;
   return esc(t).replace(/\*([^*]+)\*/g, function (_, w) {
     const h = hid ? hid(j) : false;
     j++;
-    return '<span class="bl' + (bk ? ' bk' : '') + (h ? ' hid' : '') + '">' + w + '</span>';
+    return '<span class="bl' + (bk ? ' bk' : '') + (h ? ' hid' : '') + (fxk && !h ? ' fxk' : '') + '">' + w + '</span>';
   });
 }
 
@@ -236,8 +237,8 @@ function itemInner(it, st) {
       '<span>기사 · ' + esc(it.l.title || it.l.url) + ' ↗</span></a>';
   }
   const pg = it.pg ? '<span class="pg">' + esc(it.pg) + '쪽</span>' : '';
-  if (it.sub === 'big') return (it.label ? '<i>' + esc(it.label) + '</i>' : '') + '<span>' + rich(it.t, st.hid, st.bk) + '</span>' + pg;
-  return rich(it.t, st.hid, st.bk) + pg;
+  if (it.sub === 'big') return (it.label ? '<i>' + esc(it.label) + '</i>' : '') + '<span>' + rich(it.t, st.hid, st.bk, st.fxk) + '</span>' + pg;
+  return rich(it.t, st.hid, st.bk, st.fxk) + pg;
 }
 function textCls(it) {
   if (it.sub === 'big') return 'big';
@@ -249,7 +250,7 @@ function textCls(it) {
 function cellHtml(items, i, stOf, extra) {
   const it = items[i], st = stOf(i);
   const cls = it.k === 'text' ? textCls(it) : 'm';
-  return '<div class="ln ' + cls + (it.cell && it.k !== 'text' ? ' c' : '') + (st.show ? ' show' : '') + (st.isNew ? ' new' : '') + (extra || '') +
+  return '<div class="ln ' + cls + (it.cell && it.k !== 'text' ? ' c' : '') + (st.show ? ' show' : '') + (st.isNew ? ' new' : '') + (st.fx ? ' fx-' + st.fx : '') + (extra || '') +
     '" style="--d:' + (it.depth || 0) + '">' + itemInner(it, st) + '</div>';
 }
 function rowHtml(model, r, stOf, extra) {
@@ -345,8 +346,11 @@ function paginate(el, model, opt) {
 
 // 판서 한 화면 그리기. n = 지금까지 누른 횟수
 // 반환값: { page: 지금 쪽(1부터), pages: 전체 쪽 수 }
+// 효과는 '다음'으로 한 번 눌렀을 때만 (뒤로 가기·글씨 크기·다시 그리기에는 없음)
+let fxPrev = { id: null, n: -1, page: 0 };
 export function renderBoard(el, lesson, n, blankOn) {
   const model = parse(lesson);
+  const fwd = fxPrev.id === lesson.id && n === fxPrev.n + 1;
   const sts = steps(model.items, blankOn);
   const phase = {};   // item → 1(빈칸 상태로 보임) / 2(채워짐)
   for (let i = 0; i < n && i < sts.length; i++) phase[sts[i].it] = sts[i].fill ? 2 : 1;
@@ -359,11 +363,20 @@ export function renderBoard(el, lesson, n, blankOn) {
     if (k === -1) k = 0;
   }
   const pg = pages[k];
+  const turned = fwd && k + 1 !== fxPrev.page;
+  fxPrev = { id: lesson.id, n: n, page: k + 1 };
+  const lastSt = fwd && n > 0 ? sts[n - 1] : null;
+  const filling = lastSt && lastSt.fill && blankOn && model.items[lastSt.it].blanks;   // 빈칸 → 채움 단계
   const stOf = function (i) {
     const ph = phase[i] || 0;
-    return { show: ph > 0, isNew: i === lastIt, bk: blankOn, hid: function () { return ph === 1; } };
+    const st = { show: ph > 0, isNew: i === lastIt, bk: blankOn, hid: function () { return ph === 1; } };
+    if (lastSt && i === lastSt.it) {
+      if (filling) st.fxk = true;
+      else { st.fx = model.items[i].cell ? 'cell' : 'line'; st.fxk = ph === 2; }
+    }
+    return st;
   };
-  let html = '<div class="board">';
+  let html = '<div class="board' + (turned ? ' fx-turn' : '') + '">';
   if (n === 0) html += '<div class="hint first">화면을 누르면 한 줄씩 나타납니다.</div>';
   if (pg.head !== -1) html += rowHtml(model, pg.head, function () { return { show: true, hid: null, bk: blankOn }; }, ' rep');
   if (pg.thead > -1) html += rowHtml(model, pg.thead, function () { return { show: true, hid: null, bk: blankOn }; });
