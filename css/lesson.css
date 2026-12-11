@@ -334,7 +334,8 @@ body.locked .gate{display:flex;}
 .viewer iframe{width:min(94vw,150vh);aspect-ratio:16/9;border:none;background:#000;}
 .v-cap{color:#fff;font-size:clamp(15px,1.8vw,22px);margin-top:14px;text-align:center;padding:0 20px;}
 .v-cap a{color:#fff;font-size:13px;opacity:.75;margin-left:10px;}
-.v-close{position:absolute;top:14px;right:16px;width:46px;height:46px;border-radius:50%;border:none;background:rgba(255,255,255,.15);color:#fff;font-size:24px;}
+.v-close{position:absolute;bottom:18px;right:18px;height:56px;padding:0 22px;border-radius:28px;border:none;background:rgba(255,255,255,.18);color:#fff;font-size:18px;font-weight:700;cursor:pointer;}  /* 손이 닿기 쉽게 아래로 */
+.viewer[data-kind=photo]{cursor:pointer;}
 .v-nav{position:absolute;top:50%;transform:translateY(-50%);width:54px;height:80px;border:none;background:rgba(255,255,255,.12);color:#fff;font-size:26px;border-radius:8px;}
 .v-nav.prev{left:10px;} .v-nav.next{right:10px;}
 .v-close:hover,.v-nav:hover{background:rgba(255,255,255,.3);}

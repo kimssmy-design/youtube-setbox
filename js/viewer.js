@@ -10,7 +10,7 @@ async function show(i) {
   idx = (i + list.length) % list.length;
   const p = list[idx];
   const v = el();
-  v.innerHTML = '<button class="v-close" data-v="close" aria-label="닫기">×</button>' +
+  v.innerHTML = '<button class="v-close" data-v="close" aria-label="닫기">✕ 닫기</button>' +
     (list.length > 1 ? '<button class="v-nav prev" data-v="prev" aria-label="이전 사진">‹</button><button class="v-nav next" data-v="next" aria-label="다음 사진">›</button>' : '') +
     '<img src="' + esc(store.cachedPhoto(p.id) || p.thumb || '') + '" alt=""><div class="v-cap">' + esc(p.caption || '') + '</div>';
   v.classList.add('open');
@@ -27,7 +27,7 @@ export function openPhotos(photos, i) { list = photos || []; show(i); }
 export function playVideo(id, title) {
   const v = el();
   const safeId = encodeURIComponent(id);
-  v.innerHTML = '<button class="v-close" data-v="close" aria-label="닫기">×</button>' +
+  v.innerHTML = '<button class="v-close" data-v="close" aria-label="닫기">✕ 닫기</button>' +
     '<iframe src="https://www.youtube-nocookie.com/embed/' + safeId + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>' +
     '<div class="v-cap">' + esc(title) +
     '<a href="https://youtu.be/' + safeId + '" target="_blank" rel="noopener">재생이 안 되면 유튜브에서 열기 ↗</a></div>';
@@ -59,5 +59,7 @@ export function initViewer() {
     if (a === 'prev') show(idx - 1);
     else if (a === 'next') show(idx + 1);
     else if (a === 'close' || e.target === this) closeViewer();
+    // 사진은 아무 데나 눌러도 닫힘 (이전·다음 버튼만 빼고)
+    else if (this.getAttribute('data-kind') === 'photo') closeViewer();
   });
 }
